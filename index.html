@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YY HUB | Scripts Premium</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a0033 0%, #2d004d 50%, #4a0072 100%);
+            color: white;
+            line-height: 1.6;
+        }
+
+        /* Header / Navigation */
+        header {
+            padding: 20px 10%;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #c084fc, #e879f9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .logo span {
+            font-size: 14px;
+            background: none;
+            -webkit-background-clip: unset;
+            background-clip: unset;
+            color: #a855f7;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: #c084fc;
+        }
+
+        /* Hero section */
+        .hero {
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #fff, #e879f9);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            font-size: 20px;
+            color: #d8b4fe;
+            margin-bottom: 30px;
+        }
+
+        .price {
+            font-size: 48px;
+            font-weight: bold;
+            color: #f0abfc;
+            margin: 20px 0;
+        }
+
+        .btn-buy {
+            background: linear-gradient(45deg, #9333ea, #d946ef);
+            border: none;
+            padding: 15px 50px;
+            font-size: 20px;
+            font-weight: bold;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-buy:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(147, 51, 234, 0.5);
+        }
+
+        /* Features section */
+        .features {
+            padding: 60px 10%;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 36px;
+            margin-bottom: 50px;
+            color: #e879f9;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(192, 132, 252, 0.3);
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            border-color: #c084fc;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .feature-card h3 {
+            color: #c084fc;
+            margin-bottom: 15px;
+        }
+
+        /* Demo section */
+        .demo {
+            padding: 60px 10%;
+            text-align: center;
+        }
+
+        .code-block {
+            background: #0a0018;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: left;
+            overflow-x: auto;
+            margin-top: 20px;
+            border: 1px solid #4a0072;
+        }
+
+        code {
+            color: #f0abfc;
+            font-family: monospace;
+        }
+
+        /* Testimonials */
+        .testimonials {
+            padding: 60px 10%;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .testimonial-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            border-left: 4px solid #c084fc;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 30px;
+            background: #0a0018;
+            color: #a855f7;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 32px;
+            }
+            nav {
+                flex-direction: column;
+                gap: 15px;
+            }
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav>
+        <div class="logo">YY HUB <span>| Scripts Premium</span></div>
+        <div class="nav-links">
+            <a href="#">Accueil</a>
+            <a href="#features">Fonctionnalités</a>
+            <a href="#demo">Démo</a>
+            <a href="#buy">Acheter</a>
+        </div>
+    </nav>
+</header>
+
+<section class="hero">
+    <h1>🔥 Script Ultime pour [Nom de ton script]</h1>
+    <p>Automatise, performe et domine avec notre technologie exclusive</p>
+    <div class="price">💰 19.99€</div>
+    <a href="TON_LIEN_PAIEMENT_ICI" class="btn-buy">💜 Acheter maintenant 💜</a>
+    <p style="margin-top: 20px; font-size: 14px;">✅ Paiement sécurisé PayPal • Livraison instantanée</p>
+</section>
+
+<section id="features" class="features">
+    <h2 class="section-title">⚡ Fonctionnalités puissantes</h2>
+    <div class="features-grid">
+        <div class="feature-card">
+            <h3>🚀 Ultra Rapide</h3>
+            <p>Optimisé pour des performances exceptionnelles</p>
+        </div>
+        <div class="feature-card">
+            <h3>🔒 100% Sécurisé</h3>
+            <p>Code propre et vérifié, aucune faille</p>
+        </div>
+        <div class="feature-card">
+            <h3>🔄 Mises à jour</h3>
+            <p>Mises à jour gratuites à vie</p>
+        </div>
+        <div class="feature-card">
+            <h3>💬 Support 24/7</h3>
+            <p>Réponse sous 24h garantie</p>
+        </div>
+    </div>
+</section>
+
+<section id="demo" class="demo">
+    <h2 class="section-title">🎥 Démo du script</h2>
+    <p>Voici un aperçu de ce que vous obtenez :</p>
+    <div class="code-block">
+        <code>
+            # Exemple d'utilisation de ton script<br>
+            from yyhub import SuperScript<br><br>
+            script = SuperScript()<br>
+            result = script.run()<br>
+            print("Succès !")<br>
+        </code>
+    </div>
+</section>
+
+<section class="testimonials">
+    <h2 class="section-title">💬 Ce que nos clients disent</h2>
+    <div class="testimonial-card">
+        <p>⭐⭐⭐⭐⭐ "Incroyable ! Mon meilleur achat de l'année" - Lucas</p>
+    </div>
+    <div class="testimonial-card">
+        <p>⭐⭐⭐⭐⭐ "Support réactif et script qui fonctionne parfaitement" - Sarah</p>
+    </div>
+    <div class="testimonial-card">
+        <p>⭐⭐⭐⭐⭐ "Je recommande YY HUB à 100%" - Thomas</p>
+    </div>
+</section>
+
+<section id="buy" class="demo">
+    <h2 class="section-title">💜 Prêt à passer à la vitesse supérieure ?</h2>
+    <div class="price">19.99€</div>
+    <a href="TON_LIEN_PAIEMENT_ICI" class="btn-buy">🛒 Acheter maintenant 🛒</a>
+    <p style="margin-top: 20px;">Paiement sécurisé via PayPal • Reçu immédiatement par email</p>
+</section>
+
+<footer>
+    <p>© 2025 YY HUB - Tous droits réservés</p>
+    <p style="margin-top: 10px;">📧 Contact : support@yyhub.com</p>
+</footer>
+
+</body>
+</html>
