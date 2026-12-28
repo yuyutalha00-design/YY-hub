@@ -13,9 +13,16 @@ const command = (name, description) =>
 module.exports = [
   command('panel', 'Publier le panel YY HUB dans ce salon')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
-  command('deliver-key', 'Envoyer une clé à un membre (staff)')
-    .addUserOption((o) => o.setName('membre').setDescription('Destinataire').setRequired(true))
-    .addStringOption((o) =>
-      o.setName('cle').setDescription('La clé à envoyer').setRequired(true).setMaxLength(1000)),
+  command('deliver-key', 'Envoyer le script et sa clé à un membre (staff)')
+    .addUserOption((o) => o.setName('membre').setDescription('Destinataire').setRequired(true)),
+  command('genkey', 'Créer des clés à vendre (staff)')
+    .addIntegerOption((o) =>
+      o.setName('nombre').setDescription('Combien (1 à 20)').setMinValue(1).setMaxValue(20)),
+  command('revoke', 'Révoquer la clé d’un membre (staff)')
+    .addUserOption((o) => o.setName('membre').setDescription('Membre').setRequired(true)),
+  command('setscript', 'Ajouter ou remplacer le script')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
+    .addAttachmentOption((o) =>
+      o.setName('fichier').setDescription('Fichier .lua').setRequired(true)),
   command('close', 'Fermer ce ticket'),
 ].map((c) => c.toJSON());
