@@ -7,7 +7,7 @@ const {
   MessageFlags,
   PermissionFlagsBits: P,
 } = require('discord.js');
-const { NAMES, keyButton, redeemSubmit, setScriptCommand, scriptEmbed, notReady } = require('./keys');
+const { NAMES, keyButton, redeemSubmit, setScriptCommand, scriptMessage, notReady } = require('./keys');
 const store = require('./store');
 
 const COLOR = 0x9333ea;
@@ -185,18 +185,20 @@ async function deliverKey(interaction) {
   const product = interaction.options.getString?.('type') ?? 'pvp';
   const problem = notReady(product);
   if (problem) return interaction.reply(ephemeral(problem));
-  const embed = scriptEmbed(store.ensureKey(target.id, product), product);
+  const message = scriptMessage(store.ensureKey(target.id, product), product);
 
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
-    await target.send({ embeds: [embed] });
+    await target.send(message);
     return interaction.editReply(`✅ Script et clé envoyés en message privé à ${target}.`);
   } catch (error) {
     if (error.code !== 50007) throw error; // 50007 : messages privés fermés
   }
   const { channel } = interaction;
   if (ownerId(channel) === target.id && !isClosed(channel, target.id)) {
-    await channel.send({ content: `${target}`, embeds: [embed] });
+    // La mention part à part pour ne pas être copiée avec le script.
+    await channel.send(`${target} voici ton script (appui long → Copier le texte) :`);
+    await channel.send(message);
     return interaction.editReply('✅ Messages privés fermés : script et clé envoyés dans ce ticket.');
   }
   return interaction.editReply(

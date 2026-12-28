@@ -166,7 +166,7 @@ test('panel Farm : son propre script et ses propres clés', async () => {
 
   const click = interaction({ customId: 'key:script:farm', user: { id: 'farmer' } });
   await handleInteraction(click);
-  assert.match(click.out[0].embeds[0].data.description, /loader\?script=farm/);
+  assert.match(click.out[0].content, /loader\?script=farm/);
 
   const gen = interaction({
     commandName: 'genkey',

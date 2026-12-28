@@ -25,13 +25,12 @@ function notReady(product = 'pvp') {
   return null;
 }
 
-const scriptEmbed = (key, product = 'pvp') =>
-  new EmbedBuilder()
-    .setColor(COLOR)
-    .setTitle(`📜 Ton script YY HUB ${NAMES[product]}`)
-    .setDescription(
-      `\`\`\`lua\n${snippet(key, product)}\n\`\`\`\nTa clé est liée à ton appareil. Ne la partage pas.`,
-    );
+// Le message ne contient que le script : sur mobile, « Copier le texte » (appui long)
+// copie exactement ce qu'il faut. Un bloc de code dans un embed ne se copie pas.
+const scriptMessage = (key, product = 'pvp', flags = 0) => ({
+  content: snippet(key, product),
+  flags: flags | MessageFlags.SuppressEmbeds,
+});
 
 function redeemModal() {
   const input = new TextInputBuilder()
@@ -69,7 +68,7 @@ async function keyButton(interaction, action, product = 'pvp') {
     if (!key) return interaction.reply(ephemeral(NO_KEY));
     const problem = notReady(product);
     if (problem) return interaction.reply(ephemeral(problem));
-    return interaction.reply({ embeds: [scriptEmbed(key, product)], flags: MessageFlags.Ephemeral });
+    return interaction.reply(scriptMessage(key, product, MessageFlags.Ephemeral));
   }
   if (action === 'reset') {
     if (!store.userKey(user.id, product)) return interaction.reply(ephemeral(NO_KEY));
@@ -121,4 +120,4 @@ async function setScriptCommand(interaction) {
   return interaction.editReply(`✅ Script ${NAMES[product]} enregistré (${file.name}).`);
 }
 
-module.exports = { NAMES, keyButton, redeemSubmit, setScriptCommand, scriptEmbed, notReady };
+module.exports = { NAMES, keyButton, redeemSubmit, setScriptCommand, scriptMessage, notReady };

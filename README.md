@@ -29,6 +29,8 @@ Aucun « privileged intent » n'est nécessaire.
 
 ## Liaison clé / script
 
+Le script est envoyé seul dans son message. Sur mobile : appui long → « Copier le texte ».
+
 Le client colle `script_key="…"` puis `loadstring(game:HttpGet(".../loader"))()`.
 Le serveur ne rend le script que si la clé est active et sur le même appareil (HWID).
 
