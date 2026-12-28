@@ -14,7 +14,7 @@ const COLOR = 0x9333ea;
 const BUYER_ROLE = 'Client YY HUB';
 const ephemeral = (content) => ({ content, flags: MessageFlags.Ephemeral });
 const NAMES = { pvp: 'PvP', farm: 'Farm' };
-const NO_KEY = 'Tu n’as pas encore de clé. Clique sur « Activer ma clé » ou ouvre un ticket.';
+const NO_KEY = 'Tu n’as pas encore de clé pour ce script. Clique sur « Activer ma clé » ou ouvre un ticket.';
 
 // Ce qui empêche de livrer un script utilisable, ou null.
 function notReady(product = 'pvp') {
@@ -49,7 +49,8 @@ function redeemModal() {
 
 async function giveRole(interaction) {
   const { guild, member, user } = interaction;
-  if (!store.userKey(user.id)) return interaction.reply(ephemeral(NO_KEY));
+  if (!Object.keys(NAMES).some((p) => store.userKey(user.id, p)))
+    return interaction.reply(ephemeral(NO_KEY));
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const roles = await guild.roles.fetch();
   const role =
@@ -64,25 +65,25 @@ async function keyButton(interaction, action, product = 'pvp') {
   if (action === 'enter') return interaction.showModal(redeemModal());
   if (action === 'role') return giveRole(interaction);
   if (action === 'script') {
-    const key = store.userKey(user.id);
+    const key = store.userKey(user.id, product);
     if (!key) return interaction.reply(ephemeral(NO_KEY));
     const problem = notReady(product);
     if (problem) return interaction.reply(ephemeral(problem));
     return interaction.reply({ embeds: [scriptEmbed(key, product)], flags: MessageFlags.Ephemeral });
   }
   if (action === 'reset') {
-    if (!store.userKey(user.id)) return interaction.reply(ephemeral(NO_KEY));
-    const { status, until } = store.resetHwid(user.id);
+    if (!store.userKey(user.id, product)) return interaction.reply(ephemeral(NO_KEY));
+    const { status, until } = store.resetHwid(user.id, product);
     if (status === 'wait')
       return interaction.reply(ephemeral(`Prochain reset possible <t:${Math.ceil(until / 1000)}:R>.`));
     return interaction.reply(ephemeral('✅ HWID réinitialisé. Relance le script sur ton appareil.'));
   }
   if (action === 'stats') {
-    const info = store.userInfo(user.id);
+    const info = store.userInfo(user.id, product);
     if (!info) return interaction.reply(ephemeral(NO_KEY));
     return interaction.reply(
       ephemeral(
-        `📊 **Tes stats**\nClé : \`${store.userKey(user.id).slice(0, 7)}…\`\n` +
+        `📊 **Tes stats ${NAMES[product]}**\nClé : \`${store.userKey(user.id, product).slice(0, 7)}…\`\n` +
           `Créée : <t:${Math.floor(info.createdAt / 1000)}:D>\n` +
           `Exécutions : ${info.executions}\n` +
           `Appareil : ${info.hwid ? 'lié 🔒' : 'pas encore lié'}`,
@@ -94,11 +95,12 @@ async function keyButton(interaction, action, product = 'pvp') {
 async function redeemSubmit(interaction) {
   if (!store.persistent()) return interaction.reply(ephemeral(notReady()));
   const key = interaction.fields.getTextInputValue('key').trim().toUpperCase();
+  const type = store.keyType(key);
   const messages = {
-    ok: '✅ Clé activée. Clique sur « Obtenir le script ».',
+    ok: `✅ Clé ${NAMES[type]} activée. Clique sur « Obtenir le script » du panel ${NAMES[type]}.`,
     already: 'Cette clé est déjà activée sur ton compte.',
     taken: '❌ Cette clé est déjà utilisée.',
-    haskey: '❌ Tu as déjà une clé active.',
+    haskey: `❌ Tu as déjà une clé ${NAMES[type]} active.`,
     invalid: '❌ Clé invalide.',
   };
   return interaction.reply(ephemeral(messages[store.redeem(key, interaction.user.id)]));

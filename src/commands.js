@@ -23,7 +23,8 @@ module.exports = [
     .addStringOption(typeOption),
   command('genkey', 'Créer des clés à vendre (staff)')
     .addIntegerOption((o) =>
-      o.setName('nombre').setDescription('Combien (1 à 20)').setMinValue(1).setMaxValue(20)),
+      o.setName('nombre').setDescription('Combien (1 à 20)').setMinValue(1).setMaxValue(20))
+    .addStringOption(typeOption),
   command('revoke', 'Révoquer la clé d’un membre (staff)')
     .addUserOption((o) => o.setName('membre').setDescription('Membre').setRequired(true)),
   command('setscript', 'Ajouter ou remplacer le script')
