@@ -7,7 +7,7 @@ const {
   MessageFlags,
   PermissionFlagsBits: P,
 } = require('discord.js');
-const { keyButton, redeemSubmit, setScriptCommand, scriptEmbed, notReady } = require('./keys');
+const { NAMES, keyButton, redeemSubmit, setScriptCommand, scriptEmbed, notReady } = require('./keys');
 const store = require('./store');
 
 const COLOR = 0x9333ea;
@@ -36,10 +36,10 @@ const ticketButtons = (claimed = false) =>
     button('ticket:close', 'Fermer', '🔒', ButtonStyle.Secondary),
   );
 
-function panelMessage() {
+function panelMessage(product = 'pvp') {
   const embed = new EmbedBuilder()
     .setColor(COLOR)
-    .setTitle('💜 YY HUB — Panel de contrôle')
+    .setTitle(`💜 YY HUB — Panel ${NAMES[product]}`)
     .setDescription(
       '🔑 **Activer ma clé** : lie ta clé à ton compte\n' +
         '📜 **Obtenir le script** : ton script avec ta clé\n' +
@@ -54,7 +54,7 @@ function panelMessage() {
     components: [
       row(
         button('key:enter', 'Activer ma clé', '🔑', ButtonStyle.Success),
-        button('key:script', 'Obtenir le script', '📜', ButtonStyle.Primary),
+        button(`key:script:${product}`, 'Obtenir le script', '📜', ButtonStyle.Primary),
         button('key:role', 'Obtenir le rôle', '👤', ButtonStyle.Primary),
       ),
       row(
@@ -182,9 +182,10 @@ async function deliverKey(interaction) {
 
   const target = interaction.options.getUser('membre', true);
   if (target.bot) return interaction.reply(ephemeral('Impossible d’envoyer une clé à un bot.'));
-  const problem = notReady();
+  const product = interaction.options.getString?.('type') ?? 'pvp';
+  const problem = notReady(product);
   if (problem) return interaction.reply(ephemeral(problem));
-  const embed = scriptEmbed(store.ensureKey(target.id));
+  const embed = scriptEmbed(store.ensureKey(target.id), product);
 
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
@@ -234,8 +235,9 @@ async function handleInteraction(interaction) {
       if (!interaction.member.permissions.has(P.ManageGuild))
         return interaction.reply(ephemeral('Il faut la permission « Gérer le serveur ».'));
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      await interaction.channel.send(panelMessage());
-      return interaction.editReply('✅ Panel YY HUB publié.');
+      const product = interaction.options.getString?.('type') ?? 'pvp';
+      await interaction.channel.send(panelMessage(product));
+      return interaction.editReply(`✅ Panel ${NAMES[product]} publié.`);
     }
   }
 
@@ -243,8 +245,8 @@ async function handleInteraction(interaction) {
     return redeemSubmit(interaction);
 
   if (interaction.isButton()) {
-    const [scope, action] = interaction.customId.split(':');
-    if (scope === 'key') return keyButton(interaction, action);
+    const [scope, action, product] = interaction.customId.split(':');
+    if (scope === 'key') return keyButton(interaction, action, product);
     if (scope !== 'ticket') return;
     if (action === 'open') return openTicket(interaction);
     if (action === 'close') return closeTicket(interaction);

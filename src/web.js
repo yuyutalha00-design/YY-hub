@@ -20,10 +20,13 @@ function startWeb(port = process.env.PORT || 8080) {
       try {
         const { pathname, searchParams } = new URL(req.url, 'http://localhost');
         if (pathname === '/' || pathname === '/index.html') return send(res, 200, 'text/html', page);
-        if (pathname === '/loader')
-          return send(res, 200, 'text/plain', loaderLua(publicUrl() ?? `http://${req.headers.host}`));
+        const product = searchParams.get('script') === 'farm' ? 'farm' : 'pvp';
+        if (pathname === '/loader') {
+          const url = publicUrl() ?? `http://${req.headers.host}`;
+          return send(res, 200, 'text/plain', loaderLua(url, product));
+        }
         if (pathname === '/verify') {
-          const result = store.verify(searchParams.get('key') ?? '', searchParams.get('hwid') ?? '');
+          const result = store.verify(searchParams.get('key') ?? '', searchParams.get('hwid') ?? '', product);
           return send(res, 200, 'text/plain', result.script ?? luaWarn(result.error));
         }
         send(res, 404, 'text/plain', 'Not found');

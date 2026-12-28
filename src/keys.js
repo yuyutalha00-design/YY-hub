@@ -13,22 +13,24 @@ const store = require('./store');
 const COLOR = 0x9333ea;
 const BUYER_ROLE = 'Client YY HUB';
 const ephemeral = (content) => ({ content, flags: MessageFlags.Ephemeral });
+const NAMES = { pvp: 'PvP', farm: 'Farm' };
 const NO_KEY = 'Tu n’as pas encore de clé. Clique sur « Activer ma clé » ou ouvre un ticket.';
 
 // Ce qui empêche de livrer un script utilisable, ou null.
-function notReady() {
+function notReady(product = 'pvp') {
   if (!store.persistent()) return 'Le stockage des clés n’est pas encore configuré.';
   if (!publicUrl()) return 'L’adresse publique du serveur n’est pas encore configurée.';
-  if (!store.hasScript()) return 'Aucun script n’a encore été ajouté (/setscript).';
+  if (!store.hasScript(product))
+    return `Aucun script ${NAMES[product]} n’a encore été ajouté (/setscript).`;
   return null;
 }
 
-const scriptEmbed = (key) =>
+const scriptEmbed = (key, product = 'pvp') =>
   new EmbedBuilder()
     .setColor(COLOR)
-    .setTitle('📜 Ton script YY HUB')
+    .setTitle(`📜 Ton script YY HUB ${NAMES[product]}`)
     .setDescription(
-      `\`\`\`lua\n${snippet(key)}\n\`\`\`\nTa clé est liée à ton appareil. Ne la partage pas.`,
+      `\`\`\`lua\n${snippet(key, product)}\n\`\`\`\nTa clé est liée à ton appareil. Ne la partage pas.`,
     );
 
 function redeemModal() {
@@ -57,16 +59,16 @@ async function giveRole(interaction) {
   return interaction.editReply(`✅ Rôle ${role} ajouté.`);
 }
 
-async function keyButton(interaction, action) {
+async function keyButton(interaction, action, product = 'pvp') {
   const { user } = interaction;
   if (action === 'enter') return interaction.showModal(redeemModal());
   if (action === 'role') return giveRole(interaction);
   if (action === 'script') {
     const key = store.userKey(user.id);
     if (!key) return interaction.reply(ephemeral(NO_KEY));
-    const problem = notReady();
+    const problem = notReady(product);
     if (problem) return interaction.reply(ephemeral(problem));
-    return interaction.reply({ embeds: [scriptEmbed(key)], flags: MessageFlags.Ephemeral });
+    return interaction.reply({ embeds: [scriptEmbed(key, product)], flags: MessageFlags.Ephemeral });
   }
   if (action === 'reset') {
     if (!store.userKey(user.id)) return interaction.reply(ephemeral(NO_KEY));
@@ -112,8 +114,9 @@ async function setScriptCommand(interaction) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const response = await fetch(file.url);
   if (!response.ok) throw new Error(`Téléchargement du script impossible (${response.status})`);
-  store.setScript(await response.text());
-  return interaction.editReply(`✅ Script enregistré (${file.name}).`);
+  const product = interaction.options.getString?.('type') ?? 'pvp';
+  store.setScript(await response.text(), product);
+  return interaction.editReply(`✅ Script ${NAMES[product]} enregistré (${file.name}).`);
 }
 
-module.exports = { keyButton, redeemSubmit, setScriptCommand, scriptEmbed, notReady };
+module.exports = { NAMES, keyButton, redeemSubmit, setScriptCommand, scriptEmbed, notReady };
