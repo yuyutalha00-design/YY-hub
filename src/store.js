@@ -80,23 +80,27 @@ const revoke = (userId) =>
     return owned.length;
   });
 
+// Une même clé donne accès aux deux scripts. Le PvP reste rangé sous `script`.
+const field = (product) => (product === 'farm' ? 'farm' : 'script');
+
 // Lie la clé à la première machine qui l'utilise, puis rend le script.
-function verify(key, hwid) {
+function verify(key, hwid, product) {
   const data = load();
   const entry = Object.hasOwn(data.keys, key) ? data.keys[key] : null;
   if (!entry || entry.revoked) return { error: 'Clé invalide' };
   if (!entry.userId) return { error: 'Active ta clé sur le Discord YY HUB' };
   if (!hwid) return { error: 'HWID manquant' };
   if (entry.hwid && entry.hwid !== hwid) return { error: 'HWID différent : fais un reset HWID' };
-  if (!data.script) return { error: 'Script indisponible' };
+  const script = data[field(product)];
+  if (!script) return { error: 'Script indisponible' };
   entry.hwid = hwid;
   entry.executions += 1;
   save(data);
-  return { script: data.script };
+  return { script };
 }
 
-const setScript = (script) => change((data) => { data.script = script; });
-const hasScript = () => Boolean(load().script);
+const setScript = (script, product) => change((data) => { data[field(product)] = script; });
+const hasScript = (product) => Boolean(load()[field(product)]);
 
 module.exports = {
   persistent, createKey, userKey, userInfo, ensureKey, redeem, resetHwid, revoke, verify,
