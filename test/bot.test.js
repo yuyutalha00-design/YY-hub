@@ -6,6 +6,10 @@ const { handleInteraction, panelMessage, ownerId } = require('../src/tickets');
 const { startWeb } = require('../src/web');
 
 process.env.STAFF_ROLE_ID = '900';
+process.env.DATA_DIR = require('node:fs').mkdtempSync(require('node:os').tmpdir() + '/yy-');
+process.env.RAILWAY_PUBLIC_DOMAIN = 'yy.example';
+delete process.env.RAILWAY_ENVIRONMENT;
+const store = require('../src/store');
 const member = (staff) => ({
   permissions: { has: () => false },
   roles: { cache: new Map(staff ? [['900', {}]] : []) },
@@ -62,8 +66,9 @@ function interaction(extra) {
 }
 
 test('commandes et panel valides', () => {
-  assert.deepStrictEqual(commands.map((c) => c.name), ['panel', 'deliver-key', 'close']);
-  assert.strictEqual(panelMessage().components[0].toJSON().components[0].custom_id, 'ticket:open');
+  assert.deepStrictEqual(commands.map((c) => c.name), ['panel', 'deliver-key', 'genkey', 'revoke', 'setscript', 'close']);
+  const ids = panelMessage().components.flatMap((r) => r.toJSON().components.map((c) => c.custom_id));
+  assert.deepStrictEqual(ids, ['key:enter', 'key:script', 'key:role', 'key:reset', 'key:stats', 'ticket:open']);
 });
 
 test('ouvrir, refuser un doublon, fermer, rouvrir', async () => {
@@ -93,7 +98,8 @@ test('ouvrir, refuser un doublon, fermer, rouvrir', async () => {
 
 test('deliver-key : staff seulement, repli si MP fermés', async () => {
   const target = { id: '42', send: async () => { throw Object.assign(new Error('closed'), { code: 50007 }); } };
-  const options = { getUser: () => target, getString: () => 'ABC-123' };
+  store.setScript('print("ok")');
+  const options = { getUser: () => target };
   const denied = interaction({ commandName: 'deliver-key', member: member(false), options });
   await handleInteraction(denied);
   assert.match(denied.out[0].content, /réservée au staff/);
@@ -110,4 +116,34 @@ test('le site reste servi', async () => {
   assert.strictEqual(res.status, 200);
   assert.match(await res.text(), /YY HUB/);
   server.close();
+});
+
+test('clé liée au compte, à un appareil et au script', async () => {
+  store.setScript('print("secret")');
+  const key = store.createKey();
+  assert.match(store.verify(key, 'pc1').error, /Active/);
+  assert.strictEqual(store.redeem(key, '7'), 'ok');
+  assert.strictEqual(store.redeem(key, '8'), 'taken');
+
+  const server = startWeb(0);
+  await new Promise((r) => server.once('listening', r));
+  const get = async (path) => (await fetch(`http://127.0.0.1:${server.address().port}${path}`)).text();
+  assert.match(await get('/loader'), /https:\/\/yy\.example\/verify/);
+  assert.strictEqual(await get(`/verify?key=${key}&hwid=pc1`), 'print("secret")');
+  assert.doesNotMatch(await get(`/verify?key=${key}&hwid=pc2`), /secret/);
+  assert.doesNotMatch(await get('/verify?key=faux&hwid=pc1'), /secret/);
+  assert.doesNotMatch(await get('/store.json'), /secret/);
+
+  assert.strictEqual(store.resetHwid('7').status, 'ok');
+  assert.strictEqual(store.resetHwid('7').status, 'wait');
+  assert.strictEqual(await get(`/verify?key=${key}&hwid=pc2`), 'print("secret")');
+  store.revoke('7');
+  assert.doesNotMatch(await get(`/verify?key=${key}&hwid=pc2`), /secret/);
+  server.close();
+});
+
+test('sans volume sur Railway, aucune clé n’est créée', () => {
+  process.env.RAILWAY_ENVIRONMENT = 'production';
+  assert.throws(() => store.createKey(), /volume/);
+  delete process.env.RAILWAY_ENVIRONMENT;
 });

@@ -7,6 +7,8 @@ const {
   MessageFlags,
   PermissionFlagsBits: P,
 } = require('discord.js');
+const { keyButton, redeemSubmit, setScriptCommand, scriptEmbed, notReady } = require('./keys');
+const store = require('./store');
 
 const COLOR = 0x9333ea;
 const CATEGORY_NAME = 'Tickets YY HUB';
@@ -37,16 +39,30 @@ const ticketButtons = (claimed = false) =>
 function panelMessage() {
   const embed = new EmbedBuilder()
     .setColor(COLOR)
-    .setTitle('💜 YY HUB')
+    .setTitle('💜 YY HUB — Panel de contrôle')
     .setDescription(
-      'Bienvenue sur le support **YY HUB**.\n\n' +
-        '🛒 Achat de scripts\n🔑 Réception de ta clé\n🛠️ Assistance technique\n\n' +
-        'Clique sur le bouton ci-dessous pour ouvrir un **ticket privé** avec le staff.',
+      '🔑 **Activer ma clé** : lie ta clé à ton compte\n' +
+        '📜 **Obtenir le script** : ton script avec ta clé\n' +
+        '👤 **Obtenir le rôle** : rôle client\n' +
+        '⚙️ **Reset HWID** : changer d’appareil (1 fois par 24 h)\n' +
+        '📊 **Mes stats** : état de ta clé\n' +
+        '🎫 **Ouvrir un ticket** : achat et support',
     )
     .setFooter({ text: 'YY HUB • Scripts Premium' });
   return {
     embeds: [embed],
-    components: [row(button('ticket:open', 'Ouvrir un ticket', '🎫', ButtonStyle.Primary))],
+    components: [
+      row(
+        button('key:enter', 'Activer ma clé', '🔑', ButtonStyle.Success),
+        button('key:script', 'Obtenir le script', '📜', ButtonStyle.Primary),
+        button('key:role', 'Obtenir le rôle', '👤', ButtonStyle.Primary),
+      ),
+      row(
+        button('key:reset', 'Reset HWID', '⚙️', ButtonStyle.Secondary),
+        button('key:stats', 'Mes stats', '📊', ButtonStyle.Secondary),
+        button('ticket:open', 'Ouvrir un ticket', '🎫', ButtonStyle.Secondary),
+      ),
+    ],
   };
 }
 
@@ -166,33 +182,52 @@ async function deliverKey(interaction) {
 
   const target = interaction.options.getUser('membre', true);
   if (target.bot) return interaction.reply(ephemeral('Impossible d’envoyer une clé à un bot.'));
-  const key = interaction.options.getString('cle', true).replaceAll('`', '');
-  const embed = new EmbedBuilder()
-    .setColor(COLOR)
-    .setTitle('🔑 Ta clé YY HUB')
-    .setDescription(`\`\`\`\n${key}\n\`\`\`\nNe la partage avec personne. Merci pour ton achat.`);
+  const problem = notReady();
+  if (problem) return interaction.reply(ephemeral(problem));
+  const embed = scriptEmbed(store.ensureKey(target.id));
 
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     await target.send({ embeds: [embed] });
-    return interaction.editReply(`✅ Clé envoyée en message privé à ${target}.`);
+    return interaction.editReply(`✅ Script et clé envoyés en message privé à ${target}.`);
   } catch (error) {
     if (error.code !== 50007) throw error; // 50007 : messages privés fermés
   }
   const { channel } = interaction;
   if (ownerId(channel) === target.id && !isClosed(channel, target.id)) {
     await channel.send({ content: `${target}`, embeds: [embed] });
-    return interaction.editReply('✅ Messages privés fermés : clé envoyée dans ce ticket.');
+    return interaction.editReply('✅ Messages privés fermés : script et clé envoyés dans ce ticket.');
   }
   return interaction.editReply(
     `❌ ${target} a ses messages privés fermés. Relance la commande dans son ticket.`,
   );
 }
 
+async function genKey(interaction) {
+  if (!isStaff(interaction.member))
+    return interaction.reply(ephemeral('Commande réservée au staff.'));
+  if (!store.persistent()) return interaction.reply(ephemeral(notReady()));
+  const count = interaction.options.getInteger('nombre') ?? 1;
+  const keys = Array.from({ length: count }, () => store.createKey());
+  return interaction.reply(ephemeral(`🔑 Clés à vendre :\n\`\`\`\n${keys.join('\n')}\n\`\`\``));
+}
+
+async function revokeKey(interaction) {
+  if (!isStaff(interaction.member))
+    return interaction.reply(ephemeral('Commande réservée au staff.'));
+  if (!store.persistent()) return interaction.reply(ephemeral(notReady()));
+  const target = interaction.options.getUser('membre', true);
+  const count = store.revoke(target.id);
+  return interaction.reply(ephemeral(`🚫 ${count} clé(s) révoquée(s) pour ${target}.`));
+}
+
 async function handleInteraction(interaction) {
   if (!interaction.inCachedGuild()) return;
 
   if (interaction.isChatInputCommand()) {
+    if (interaction.commandName === 'setscript') return setScriptCommand(interaction);
+    if (interaction.commandName === 'genkey') return genKey(interaction);
+    if (interaction.commandName === 'revoke') return revokeKey(interaction);
     if (interaction.commandName === 'close') return closeTicket(interaction);
     if (interaction.commandName === 'deliver-key') return deliverKey(interaction);
     if (interaction.commandName === 'panel') {
@@ -204,8 +239,12 @@ async function handleInteraction(interaction) {
     }
   }
 
+  if (interaction.isModalSubmit?.() && interaction.customId === 'key:redeem')
+    return redeemSubmit(interaction);
+
   if (interaction.isButton()) {
     const [scope, action] = interaction.customId.split(':');
+    if (scope === 'key') return keyButton(interaction, action);
     if (scope !== 'ticket') return;
     if (action === 'open') return openTicket(interaction);
     if (action === 'close') return closeTicket(interaction);

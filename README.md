@@ -20,7 +20,14 @@ Aucun « privileged intent » n'est nécessaire.
 
 ## Utilisation
 
-- `/panel` : publie le panel avec le bouton « Ouvrir un ticket ».
-- Boutons du ticket : prendre en charge, fermer, rouvrir, supprimer (staff).
-- `/deliver-key membre cle` : envoie une clé en message privé (staff).
-- `/close` : ferme le ticket (auteur ou staff).
+- `/panel` : publie le panel (activer la clé, script, rôle, reset HWID, stats, ticket).
+- `/setscript fichier` : ajoute ou remplace le script (ne le mets jamais dans le dépôt).
+- `/genkey nombre` : crée des clés à vendre. `/deliver-key membre` : envoie script + clé.
+- `/revoke membre` : désactive sa clé. `/close` : ferme le ticket.
+
+## Liaison clé / script
+
+Le client colle `script_key="…"` puis `loadstring(game:HttpGet(".../loader"))()`.
+Le serveur ne rend le script que si la clé est active et sur le même appareil (HWID).
+
+Sur Railway il faut un **volume** (clés et script) et un **domaine public**.
