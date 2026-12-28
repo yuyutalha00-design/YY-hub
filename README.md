@@ -20,8 +20,8 @@ Aucun « privileged intent » n'est nécessaire.
 
 ## Utilisation
 
-- `type` (PvP par défaut, ou Farm) sur `/panel`, `/setscript` et `/deliver-key` : chaque
-  script a son panel ; la même clé ouvre les deux.
+- `type` (PvP par défaut, ou Farm) sur `/panel`, `/setscript`, `/genkey` et `/deliver-key` :
+  chaque script a son panel et ses clés ; une clé PvP n'ouvre pas le Farm.
 - `/panel` : publie le panel (activer la clé, script, rôle, reset HWID, stats, ticket).
 - `/setscript fichier` : ajoute ou remplace le script (ne le mets jamais dans le dépôt).
 - `/genkey nombre` : crée des clés à vendre. `/deliver-key membre` : envoie script + clé.

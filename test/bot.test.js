@@ -68,7 +68,7 @@ function interaction(extra) {
 test('commandes et panel valides', () => {
   assert.deepStrictEqual(commands.map((c) => c.name), ['panel', 'deliver-key', 'genkey', 'revoke', 'setscript', 'close']);
   const ids = panelMessage().components.flatMap((r) => r.toJSON().components.map((c) => c.custom_id));
-  assert.deepStrictEqual(ids, ['key:enter', 'key:script:pvp', 'key:role', 'key:reset', 'key:stats', 'ticket:open']);
+  assert.deepStrictEqual(ids, ['key:enter', 'key:script:pvp', 'key:role', 'key:reset:pvp', 'key:stats:pvp', 'ticket:open']);
 });
 
 test('ouvrir, refuser un doublon, fermer, rouvrir', async () => {
@@ -148,20 +148,31 @@ test('sans volume sur Railway, aucune clé n’est créée', () => {
   delete process.env.RAILWAY_ENVIRONMENT;
 });
 
-test('panel Farm : son propre script, la même clé', async () => {
+test('panel Farm : son propre script et ses propres clés', async () => {
   store.setScript('print("pvp")');
-  const key = store.createKey('farmer');
+  const key = store.createKey('farmer', 'farm');
+  const pvpKey = store.createKey('farmer');
   const server = startWeb(0);
   await new Promise((r) => server.once('listening', r));
   const get = async (path) => (await fetch(`http://127.0.0.1:${server.address().port}${path}`)).text();
   assert.match(await get(`/verify?key=${key}&hwid=pc&script=farm`), /indisponible/);
   store.setScript('print("farm")', 'farm');
   assert.strictEqual(await get(`/verify?key=${key}&hwid=pc&script=farm`), 'print("farm")');
-  assert.strictEqual(await get(`/verify?key=${key}&hwid=pc`), 'print("pvp")');
+  assert.strictEqual(await get(`/verify?key=${pvpKey}&hwid=pc`), 'print("pvp")');
+  assert.doesNotMatch(await get(`/verify?key=${pvpKey}&hwid=pc&script=farm`), /print/);
+  assert.doesNotMatch(await get(`/verify?key=${key}&hwid=pc`), /print/);
   assert.match(await get('/loader?script=farm'), /"&script=farm"\)/);
   server.close();
 
   const click = interaction({ customId: 'key:script:farm', user: { id: 'farmer' } });
   await handleInteraction(click);
   assert.match(click.out[0].embeds[0].data.description, /loader\?script=farm/);
+
+  const gen = interaction({
+    commandName: 'genkey',
+    member: member(true),
+    options: { getString: () => 'farm', getInteger: () => 1 },
+  });
+  await handleInteraction(gen);
+  assert.strictEqual(store.keyType(gen.out[0].content.match(/YY-[0-9A-F]+/)[0]), 'farm');
 });

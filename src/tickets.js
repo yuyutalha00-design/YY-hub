@@ -58,8 +58,8 @@ function panelMessage(product = 'pvp') {
         button('key:role', 'Obtenir le rôle', '👤', ButtonStyle.Primary),
       ),
       row(
-        button('key:reset', 'Reset HWID', '⚙️', ButtonStyle.Secondary),
-        button('key:stats', 'Mes stats', '📊', ButtonStyle.Secondary),
+        button(`key:reset:${product}`, 'Reset HWID', '⚙️', ButtonStyle.Secondary),
+        button(`key:stats:${product}`, 'Mes stats', '📊', ButtonStyle.Secondary),
         button('ticket:open', 'Ouvrir un ticket', '🎫', ButtonStyle.Secondary),
       ),
     ],
@@ -185,7 +185,7 @@ async function deliverKey(interaction) {
   const product = interaction.options.getString?.('type') ?? 'pvp';
   const problem = notReady(product);
   if (problem) return interaction.reply(ephemeral(problem));
-  const embed = scriptEmbed(store.ensureKey(target.id), product);
+  const embed = scriptEmbed(store.ensureKey(target.id, product), product);
 
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   try {
@@ -209,8 +209,9 @@ async function genKey(interaction) {
     return interaction.reply(ephemeral('Commande réservée au staff.'));
   if (!store.persistent()) return interaction.reply(ephemeral(notReady()));
   const count = interaction.options.getInteger('nombre') ?? 1;
-  const keys = Array.from({ length: count }, () => store.createKey());
-  return interaction.reply(ephemeral(`🔑 Clés à vendre :\n\`\`\`\n${keys.join('\n')}\n\`\`\``));
+  const product = interaction.options.getString?.('type') ?? 'pvp';
+  const keys = Array.from({ length: count }, () => store.createKey(null, product));
+  return interaction.reply(ephemeral(`🔑 Clés ${NAMES[product]} à vendre :\n\`\`\`\n${keys.join('\n')}\n\`\`\``));
 }
 
 async function revokeKey(interaction) {
