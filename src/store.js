@@ -35,21 +35,28 @@ function change(fn) {
 }
 
 const newKey = () => `YY-${crypto.randomBytes(12).toString('hex').toUpperCase()}`;
-const keyOf = (data, userId) =>
-  Object.entries(data.keys).find(([, k]) => k.userId === userId && !k.revoked);
+// Une clé n'ouvre que son type ; les clés créées avant le Farm n'en ont pas et sont PvP.
+const typeOf = (entry) => entry.product ?? 'pvp';
+const keyOf = (data, userId, product = 'pvp') =>
+  Object.entries(data.keys).find(
+    ([, k]) => k.userId === userId && !k.revoked && typeOf(k) === product);
 
-const createKey = (userId = null) =>
+const createKey = (userId = null, product = 'pvp') =>
   change((data) => {
     const key = newKey();
-    data.keys[key] = { userId, hwid: null, createdAt: Date.now(), lastReset: 0, executions: 0 };
+    data.keys[key] = { product, userId, hwid: null, createdAt: Date.now(), lastReset: 0, executions: 0 };
     return key;
   });
 
-const userKey = (userId) => keyOf(load(), userId)?.[0] ?? null;
-const userInfo = (userId) => keyOf(load(), userId)?.[1] ?? null;
+const userKey = (userId, product) => keyOf(load(), userId, product)?.[0] ?? null;
+const userInfo = (userId, product) => keyOf(load(), userId, product)?.[1] ?? null;
+const keyType = (key) => {
+  const { keys } = load();
+  return Object.hasOwn(keys, key) ? typeOf(keys[key]) : null;
+};
 
 // La clé d'un membre : celle qu'il a déjà, sinon une nouvelle.
-const ensureKey = (userId) => userKey(userId) ?? createKey(userId);
+const ensureKey = (userId, product) => userKey(userId, product) ?? createKey(userId, product);
 
 const redeem = (key, userId) =>
   change((data) => {
@@ -57,15 +64,15 @@ const redeem = (key, userId) =>
     if (!entry || entry.revoked) return 'invalid';
     if (entry.userId === userId) return 'already';
     if (entry.userId) return 'taken';
-    if (keyOf(data, userId)) return 'haskey';
+    if (keyOf(data, userId, typeOf(entry))) return 'haskey';
     entry.userId = userId;
     return 'ok';
   });
 
 const DAY = 24 * 60 * 60 * 1000;
-const resetHwid = (userId, now = Date.now()) =>
+const resetHwid = (userId, product, now = Date.now()) =>
   change((data) => {
-    const entry = keyOf(data, userId)?.[1];
+    const entry = keyOf(data, userId, product)?.[1];
     if (!entry) return { status: 'nokey' };
     if (now - entry.lastReset < DAY) return { status: 'wait', until: entry.lastReset + DAY };
     entry.hwid = null;
@@ -80,15 +87,16 @@ const revoke = (userId) =>
     return owned.length;
   });
 
-// Une même clé donne accès aux deux scripts. Le PvP reste rangé sous `script`.
+// Le PvP reste rangé sous `script`.
 const field = (product) => (product === 'farm' ? 'farm' : 'script');
 
 // Lie la clé à la première machine qui l'utilise, puis rend le script.
-function verify(key, hwid, product) {
+function verify(key, hwid, product = 'pvp') {
   const data = load();
   const entry = Object.hasOwn(data.keys, key) ? data.keys[key] : null;
   if (!entry || entry.revoked) return { error: 'Clé invalide' };
   if (!entry.userId) return { error: 'Active ta clé sur le Discord YY HUB' };
+  if (typeOf(entry) !== product) return { error: 'Cette clé n’est pas pour ce script' };
   if (!hwid) return { error: 'HWID manquant' };
   if (entry.hwid && entry.hwid !== hwid) return { error: 'HWID différent : fais un reset HWID' };
   const script = data[field(product)];
@@ -103,6 +111,6 @@ const setScript = (script, product) => change((data) => { data[field(product)] =
 const hasScript = (product) => Boolean(load()[field(product)]);
 
 module.exports = {
-  persistent, createKey, userKey, userInfo, ensureKey, redeem, resetHwid, revoke, verify,
+  persistent, createKey, userKey, userInfo, ensureKey, keyType, redeem, resetHwid, revoke, verify,
   setScript, hasScript,
 };
